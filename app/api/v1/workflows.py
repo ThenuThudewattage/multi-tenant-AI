@@ -1,10 +1,9 @@
 """Workflow API endpoints."""
 
-from typing import Optional
-import uuid
 import json
+import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.workflow import WorkflowBuilder
@@ -13,8 +12,6 @@ from app.models import Workflow, WorkflowExecution
 from app.schemas import (
     WorkflowCreate,
     WorkflowResponse,
-    WorkflowExecutionInput,
-    WorkflowExecutionResponse,
     ResearchInput,
 )
 from app.services.database import get_db
@@ -23,9 +20,8 @@ from app.services.tenant_service import TenantService
 router = APIRouter(prefix="/api/v1/workflows", tags=["workflows"])
 
 
-def get_tenant_id(request: Request) -> str:
-    """Extract tenant ID from request context."""
-    tenant_id = getattr(request.state, "tenant_id", None)
+def get_tenant_id(tenant_id: str = Header(..., alias=TENANT_ID_HEADER)) -> str:
+    """Extract tenant ID from the request header."""
     if not tenant_id:
         raise HTTPException(status_code=400, detail="Tenant ID not found in context")
     return tenant_id

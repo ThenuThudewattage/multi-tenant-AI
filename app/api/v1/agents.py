@@ -1,14 +1,15 @@
 """Agent management endpoints."""
 
 from typing import List
-import uuid
 import json
+import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Agent
+from app.core.constants import TENANT_ID_HEADER
 from app.schemas import AgentCreate, AgentResponse
 from app.services.database import get_db
 from app.services.tenant_service import TenantService
@@ -16,9 +17,8 @@ from app.services.tenant_service import TenantService
 router = APIRouter(prefix="/api/v1/agents", tags=["agents"])
 
 
-def get_tenant_id(request: Request) -> str:
-    """Extract tenant ID from request context."""
-    tenant_id = getattr(request.state, "tenant_id", None)
+def get_tenant_id(tenant_id: str = Header(..., alias=TENANT_ID_HEADER)) -> str:
+    """Extract tenant ID from the request header."""
     if not tenant_id:
         raise HTTPException(status_code=400, detail="Tenant ID not found in context")
     return tenant_id
